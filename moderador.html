@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+  <meta charset="UTF-8">
+  <title>Moderador</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+  <h1 id="numero">Esperando selección...</h1>
+  <p id="jugador"></p>
+  <p id="pregunta"></p>
+  <div id="chat">
+    <input id="mensajeInput" placeholder="Escribe algo" />
+    <button id="enviar">💌 Enviar</button>
+  </div>
+  <button id="reiniciar">🔄 Reiniciar juego</button>
+
+  <script type="module">
+    import { serverTimestamp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+    import { getFirestore, doc, onSnapshot, setDoc } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+    import preguntas from "./preguntas.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyCclCK4K5853gLt2rtWb991rVqCjWivt5I",
+      authDomain: "preguntas-3e6d0.firebaseapp.com",
+      projectId: "preguntas-3e6d0"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+
+    const numero = document.getElementById("numero");
+    const pregunta = document.getElementById("pregunta");
+    const jugador = document.getElementById("jugador");
+    const reiniciar = document.getElementById("reiniciar");
+    const mensajeInput = document.getElementById("mensajeInput");
+    const enviar = document.getElementById("enviar");
+
+    enviar.onclick = async () => {
+      if (!mensajeInput.value.trim()) return;
+
+      await setDoc(doc(db, "estado", "chatPrivado"), {
+        mensaje: mensajeInput.value,
+        timestamp: serverTimestamp()
+      });
+
+      mensajeInput.value = "";
+    };
+
+    onSnapshot(doc(db, "estado", "juego"), (docSnap) => {
+      if (!docSnap.exists()) return;
+
+      const data = docSnap.data();
+      const carta = preguntas.find(p => p.id === data.ultima);
+      if (!carta) return;
+
+      numero.textContent = `Carta ${data.ultima}`;
+      jugador.textContent = `Elegida por: ${data.jugador || "—"}`;
+      pregunta.textContent = carta.texto;
+
+      lanzarCorazones();
+    });
+
+    reiniciar.onclick = async () => {
+      await setDoc(doc(db, "estado", "juego"), {
+        usadas: [],
+        ultima: null,
+        jugador: ""
+      });
+    };
+
+    function lanzarCorazones() {
+      for (let i = 0; i < 8; i++) {
+        const heart = document.createElement("div");
+        heart.className = "corazon";
+        heart.textContent = "💗";
+        heart.style.left = Math.random() * 100 + "vw";
+        document.body.appendChild(heart);
+
+        setTimeout(() => heart.remove(), 2000);
+      }
+    }
+  </script>
+</body>
+
+</html>
